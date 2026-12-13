@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Visor</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f2,#121315);--panel:light-dark(#ffffff,#1c1d20);--line:light-dark(#dcdcd8,#2c2e32);--ink:light-dark(#16171a,#f0efea);--mute:light-dark(#5d6068,#a3a6ad);--acc:#e8402f;--acc2:light-dark(#1f6f8b,#5fb6d4);--vf:#0b0b0c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+header{display:flex;align-items:center;gap:12px;padding:14px 16px;max-width:1100px;margin:auto}
+header h1{font-size:26px;font-weight:800;letter-spacing:-.01em}
+header .dot{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent)}
+nav{margin-left:auto;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px}
+nav button{border:0;background:none;padding:8px 16px;border-radius:999px;min-height:40px;font-weight:600;color:var(--mute)}
+nav button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+main{max-width:1100px;margin:auto;padding:0 16px 40px}
+.view[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.vf{position:relative;background:var(--vf);border-radius:18px;aspect-ratio:4/3;overflow:hidden;display:grid;place-items:center;color:#e9e8e3}
+.vf img,.vf canvas{width:100%;height:100%;object-fit:contain;display:block}
+.vf .thirds{position:absolute;inset:0;pointer-events:none;background:
+ linear-gradient(90deg,transparent calc(33.33% - .5px),#fff4 calc(33.33% - .5px),#fff4 calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),#fff4 calc(66.66% - .5px),#fff4 calc(66.66% + .5px),transparent calc(66.66% + .5px)),
+ linear-gradient(0deg,transparent calc(33.33% - .5px),#fff4 calc(33.33% - .5px),#fff4 calc(33.33% + .5px),transparent calc(33.33% + .5px),transparent calc(66.66% - .5px),#fff4 calc(66.66% - .5px),#fff4 calc(66.66% + .5px),transparent calc(66.66% + .5px))}
+.vf .corner{position:absolute;width:26px;height:26px;border:2px solid #fff9}
+.c1{top:14px;left:14px;border-right:0!important;border-bottom:0!important}.c2{top:14px;right:14px;border-left:0!important;border-bottom:0!important}.c3{bottom:14px;left:14px;border-right:0!important;border-top:0!important}.c4{bottom:14px;right:14px;border-left:0!important;border-top:0!important}
+.vf .empty{text-align:center;padding:24px;max-width:340px}
+.vf .empty p{color:#b9b8b2;margin:8px 0 18px}
+.vf .hud{position:absolute;left:0;right:0;bottom:0;display:flex;gap:14px;justify-content:center;padding:10px;background:linear-gradient(transparent,#000c);font:600 15px/1 Archivo,sans-serif;color:#fff;flex-wrap:wrap}
+.vf .hud span b{color:#ffd8d2;font-weight:800}
+.shoot{display:inline-flex;align-items:center;gap:10px;border:0;border-radius:999px;background:var(--acc);color:#fff;padding:12px 22px;font-weight:700;min-height:48px}
+.shoot.ghost{background:transparent;border:1px solid #fff6;color:#fff}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.acc{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
+.card+.card{margin-top:12px}
+.lbl{font-size:13px;color:var(--mute);font-weight:600;margin:0 0 6px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);background:transparent;border-radius:999px;padding:8px 14px;min-height:42px;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+select,input[type=number]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:44px;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+label.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.res h2{font-size:30px;margin-bottom:4px}
+.res .sub{color:var(--mute);margin:0 0 14px}
+.set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.set div{background:var(--bg);border-radius:12px;padding:10px 8px;text-align:center}
+.set small{display:block;font-size:13px;color:var(--mute);font-weight:600}
+.set b{font:800 24px/1.1 Archivo,sans-serif}
+details.why{border-top:1px solid var(--line);padding:10px 0}
+details.why summary{cursor:pointer;display:flex;justify-content:space-between;gap:10px;font-weight:600;min-height:32px;align-items:center;list-style:none}
+details.why summary::-webkit-details-marker{display:none}
+details.why summary span{color:var(--acc2);font-weight:700;text-align:right}
+details.why p{margin:6px 0 2px;color:var(--mute)}
+.tips{margin:10px 0 0;padding-left:20px}.tips li{margin:4px 0}
+.warn{background:color-mix(in srgb,var(--acc) 12%,transparent);border-left:4px solid var(--acc);padding:10px 12px;border-radius:8px;margin:10px 0}
+.meter{display:flex;gap:2px;align-items:end;height:54px;margin-top:6px}
+.meter i{flex:1;background:var(--mute);opacity:.55;border-radius:1px 1px 0 0}
+.status{font-size:14px;color:var(--mute);margin-top:8px;min-height:20px}
+.src{font-size:13px;color:var(--mute);margin-top:10px}
+/* editor */
+.ed{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:820px){.ed{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--vf);border-radius:18px;min-height:280px;display:grid;place-items:center;overflow:hidden;position:relative}
+.stage canvas{max-width:100%;max-height:70vh;display:block}
+.tabs2{display:flex;gap:4px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:10px}
+.tabs2 button{flex:none;border:0;background:none;border-bottom:3px solid transparent;padding:8px 10px;min-height:44px;font-weight:600;color:var(--mute)}
+.tabs2 button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;min-height:40px}
+.sl label{font-size:14px;font-weight:600}
+.sl output{font-size:13px;color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.presets button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;text-align:left;min-height:64px}
+.presets button b{display:block;font-size:14px}
+.presets button small{color:var(--mute);font-size:13px;line-height:1.3;display:block}
+.presets button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.pn{display:none}.pn.on{display:block}
+.dlg{position:fixed;inset:0;background:#000d;display:grid;place-items:center;padding:16px;z-index:9}
+.dlg[hidden]{display:none}
+.dlg .box{background:var(--panel);border-radius:16px;padding:16px;max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.dlg img{width:100%;border-radius:10px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:no-preference){.shoot,.btn,.chips button{transition:transform .1s}.shoot:active,.btn:active{transform:scale(.97)}}
+
+:root{--vfh:52vh}
+body.cam{background:transparent}
+body.cam header{position:fixed;top:0;left:0;right:0;z-index:3;max-width:none;background:linear-gradient(#000a,#0000);color:#fff}
+body.cam nav{background:#0009;border-color:#fff3}
+body.cam nav button{color:#ddd}
+body.cam nav button[aria-selected=true]{background:#fff;color:#111}
+body.cam main{padding:0}
+#vf.live{position:fixed;top:0;left:0;right:0;height:var(--vfh);background:transparent;border-radius:0;aspect-ratio:auto;display:block}
+body:not(.cam) #vf.live{display:none}
+.lhud{position:absolute;left:10px;right:10px;bottom:10px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lhud div{background:#000a;border-radius:10px;padding:6px 4px;text-align:center;color:#fff}
+.lhud small{display:block;font-size:12px;color:#ccc;font-weight:600}
+.lhud b{font:800 20px/1.1 Archivo,sans-serif}
+.pill{position:absolute;top:64px;left:50%;transform:translateX(-50%);background:#000a;color:#fff;border-radius:999px;padding:6px 14px;font-size:13px;font-weight:600;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+.pill.paused{background:var(--acc)}
+.sheet{position:fixed;top:var(--vfh);left:0;right:0;bottom:0;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:12px 14px 28px;-webkit-overflow-scrolling:touch}
+.shots{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin-bottom:6px}
+.shots .shoot{justify-content:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:10;max-width:90%}
+.toast[hidden]{display:none}
+input[type=password],input[type=text]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:10px;min-height:44px;font-size:16px}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+</head>
+<body class="cam">
+<header>
+ <span class="dot" aria-hidden="true"></span><h1>Visor</h1>
+ <nav role="tablist">
+  <button role="tab" id="tA" aria-selected="true">Cámara</button>
+  <button role="tab" id="tE" aria-selected="false">Editar</button>
+ </nav>
+</header>
+<main>
+<section class="view" id="vA">
+ <div class="vf live" id="vf">
+  <div class="thirds"></div>
+  <i class="corner c1" style="top:60px"></i><i class="corner c2" style="top:60px"></i><i class="corner c3" style="bottom:80px"></i><i class="corner c4" style="bottom:80px"></i>
+  <div class="pill" id="pill">Abriendo cámara…</div>
+  <div class="lhud">
+   <div><small>Apertura</small><b id="hN">–</b></div>
+   <div><small>Velocidad</small><b id="hT">–</b></div>
+   <div><small>ISO</small><b id="hI">–</b></div>
+   <div><small>Comp.</small><b id="hC">–</b></div>
+  </div>
+ </div>
+ <div class="sheet">
+  <div class="shots">
+   <button class="btn" id="bPause">Pausar</button>
+   <button class="shoot" id="bSnap">● Foto y editar</button>
+   <button class="btn acc" id="bAI">Con IA</button>
+  </div>
+  <div class="status" id="aiSt"></div>
+  <div class="card">
+   <p class="lbl">¿Qué vas a fotografiar?</p>
+   <div class="chips" id="modes"></div>
+   <div id="lightBox" class="hide" style="margin-top:12px">
+    <p class="lbl">¿Cómo está la luz? <span style="font-weight:400">(tu celular no da datos de exposición)</span></p>
+    <select id="light"></select>
+   </div>
+   <label class="chk"><input type="checkbox" id="tripod"> Voy a usar tripié</label>
+  </div>
+  <div class="card res" id="res">
+   <h2>Apunta a la escena</h2>
+   <p class="sub">Los ajustes aparecen aquí y cambian mientras mueves el celular.</p>
+  </div>
+  <div class="card">
+   <p class="lbl">Tu equipo</p>
+   <div class="two">
+    <div><p class="lbl">Cámara</p><select id="cam"></select></div>
+    <div><p class="lbl">Lente</p><select id="lens"></select></div>
+   </div>
+  </div>
+  <div class="card">
+   <p class="lbl">Análisis con IA (necesita internet)</p>
+   <p style="margin:0 0 10px;font-size:15px">Para usar el botón “Con IA” pega aquí tu clave de Claude. Se guarda solo en este celular.</p>
+   <input type="password" id="key" placeholder="sk-ant-…" autocomplete="off">
+   <p class="note">La clave se saca en console.anthropic.com (API Keys). Cada análisis cuesta unos centavos de dólar. Sin clave, todo lo demás funciona sin internet.</p>
+  </div>
+ </div>
+</section>
+
+<section class="view" id="vE" hidden>
+ <div class="ed">
+  <div>
+   <div class="stage" id="stage">
+    <div class="empty" id="edEmpty" style="color:#e9e8e3;text-align:center;padding:24px">
+     <h2 style="font-size:26px">Abre una foto para editar</h2>
+     <p style="color:#b9b8b2">Tómala desde la pestaña Cámara o elige una de tu galería (JPG).</p>
+     <button class="shoot" id="bOpen">Abrir foto</button>
+    </div>
+    <canvas id="cv" class="hide"></canvas>
+   </div>
+   <input type="file" id="fEd" accept="image/*" hidden>
+   <div class="row" style="margin-top:10px">
+    <button class="btn" id="bOpen2">Abrir otra</button>
+    <button class="btn" id="bBefore">Mantén: antes</button>
+    <button class="btn" id="bUndo">Deshacer</button>
+    <button class="btn" id="bReset">Restablecer</button>
+    <button class="btn pri" id="bSave">Guardar JPG</button>
+   </div>
+  </div>
+  <div class="card">
+   <div class="tabs2" role="tablist" id="edTabs">
+    <button role="tab" aria-selected="true" data-p="pP">Presets</button>
+    <button role="tab" aria-selected="false" data-p="pL">Luz</button>
+    <button role="tab" aria-selected="false" data-p="pC">Color</button>
+    <button role="tab" aria-selected="false" data-p="pF">Efectos</button>
+    <button role="tab" aria-selected="false" data-p="pG">Recorte</button>
+   </div>
+   <div class="pn on" id="pP"><div class="presets" id="presets"></div>
+    <div style="margin-top:12px"><button class="btn acc" id="bAIed">Sugerir edición con IA</button><div class="status" id="aiEd"></div></div>
+   </div>
+   <div class="pn" id="pL"></div>
+   <div class="pn" id="pC"></div>
+   <div class="pn" id="pF"></div>
+   <div class="pn" id="pG">
+    <p class="lbl">Girar y voltear</p>
+    <div class="row">
+     <button class="btn" id="gL">↺ Izquierda</button><button class="btn" id="gR">↻ Derecha</button><button class="btn" id="gF">⇋ Espejo</button>
+    </div>
+    <p class="lbl" style="margin-top:12px">Proporción</p>
+    <div class="chips" id="ratios"></div>
+    <div id="pGs" style="margin-top:10px"></div>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+<div class="toast" id="toast" hidden></div>
+<div class="dlg" id="dlg" hidden><div class="box">
+ <p style="margin-top:0"><b>Tu foto está lista.</b> Mantén presionada la imagen para guardarla.</p>
+ <img id="dlgImg" alt="Foto editada">
+ <div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" id="dlgX">Cerrar</button></div>
+</div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const store={get(k,d){try{const v=localStorage.getItem('visor.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('visor.'+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=window.Android||null;
+let toastT=0;const toast=m=>{const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2600)};
+/* ---------- datos ---------- */
+const CAMS=[
+ {id:'d5500',n:'Nikon D5500',brand:'nikon',crop:1.5,isoMin:100,isoGood:3200,isoMax:6400,tMax:1/4000,sync:1/200},
+ {id:'nikapsc',n:'Nikon APS-C (D3xxx/D5xxx/D7xxx, Z50)',brand:'nikon',crop:1.5,isoMin:100,isoGood:3200,isoMax:6400,tMax:1/4000,sync:1/200},
+ {id:'nikff',n:'Nikon full frame (D750, Z6, Z5…)',brand:'nikon',crop:1,isoMin:100,isoGood:6400,isoMax:12800,tMax:1/4000,sync:1/200},
+ {id:'canapsc',n:'Canon APS-C (Rebel, 90D, R50…)',brand:'canon',crop:1.6,isoMin:100,isoGood:3200,isoMax:6400,tMax:1/4000,sync:1/200},
+ {id:'canff',n:'Canon full frame (6D, R6, R8…)',brand:'canon',crop:1,isoMin:100,isoGood:6400,isoMax:12800,tMax:1/4000,sync:1/180},
+ {id:'sonapsc',n:'Sony APS-C (a6000, a6400…)',brand:'sony',crop:1.5,isoMin:100,isoGood:3200,isoMax:6400,tMax:1/4000,sync:1/160},
+ {id:'sonff',n:'Sony full frame (a7 III, a7 IV…)',brand:'sony',crop:1,isoMin:100,isoGood:6400,isoMax:12800,tMax:1/8000,sync:1/250},
+ {id:'fuji',n:'Fujifilm X (X-T30, X-S10…)',brand:'fuji',crop:1.5,isoMin:160,isoGood:3200,isoMax:6400,tMax:1/4000,sync:1/180},
+ {id:'m43',n:'Micro 4/3 (Olympus, Panasonic)',brand:'other',crop:2,isoMin:200,isoGood:1600,isoMax:3200,tMax:1/4000,sync:1/250}
+];
+const LENSES=[
+ {id:'kit',n:'Kit 18-55 mm f/3.5-5.6 (con VR)',f:[18,55],N:[3.5,5.6],vr:true},
+ {id:'p35',n:'35 mm f/1.8',f:[35,35],N:[1.8,1.8],vr:false},
+ {id:'p50',n:'50 mm f/1.8',f:[50,50],N:[1.8,1.8],vr:false},
+ {id:'tele',n:'Tele 70-300 mm f/4.5-6.3 (con VR)',f:[70,300],N:[4.5,6.3],vr:true},
+ {id:'sup',n:'18-140 mm f/3.5-5.6 (con VR)',f:[18,140],N:[3.5,5.6],vr:true}
+];
+const MODES=[
+ {id:'auto',n:'General'},{id:'retrato',n:'Retrato'},{id:'paisaje',n:'Paisaje'},{id:'noche',n:'Noche'},{id:'accion',n:'Movimiento'},{id:'macro',n:'Detalle / macro'}
+];
+const LIGHTS=[
+ {ev:15,n:'Sol directo'},{ev:14,n:'Sol con algo de nubes'},{ev:13,n:'Nublado'},{ev:12,n:'Sombra en día'},{ev:10,n:'Atardecer / amanecer'},{ev:8,n:'Interior con ventanas'},{ev:7,n:'Interior con focos'},{ev:5,n:'Calle de noche iluminada'},{ev:2,n:'Noche oscura'}
+];
+const SH=[30,25,20,15,13,10,8,6,5,4,3.2,2.5,2,1.6,1.3,1,.8,.6,.5,.4,.3,1/4,1/5,1/6,1/8,1/10,1/13,1/15,1/20,1/25,1/30,1/40,1/50,1/60,1/80,1/100,1/125,1/160,1/200,1/250,1/320,1/400,1/500,1/640,1/800,1/1000,1/1250,1/1600,1/2000,1/2500,1/3200,1/4000,1/5000,1/6400,1/8000];
+const AP=[1.4,1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
+const ISO=[100,125,160,200,250,320,400,500,640,800,1000,1250,1600,2000,2500,3200,4000,5000,6400,8000,10000,12800,25600];
+const near=(arr,v,log=true)=>arr.reduce((a,b)=>Math.abs((log?Math.log(b)-Math.log(v):b-v))<Math.abs((log?Math.log(a)-Math.log(v):a-v))?b:a);
+const fmtT=t=>t>=0.3?(Math.round(t*10)/10)+'″':'1/'+Math.round(1/t);
+const fmtN=n=>'f/'+(n%1?n.toFixed(1):n);
+const modeName=(brand,m)=>({nikon:{A:'A (prioridad de apertura)',S:'S (prioridad de obturación)',M:'M (manual)'},canon:{A:'Av (prioridad de apertura)',S:'Tv (prioridad de obturación)',M:'M (manual)'},sony:{A:'A (prioridad de apertura)',S:'S (prioridad de obturación)',M:'M (manual)'},fuji:{A:'A (prioridad de apertura)',S:'S (prioridad de obturación)',M:'M (manual)'},other:{A:'A / Av (prioridad de apertura)',S:'S / Tv (prioridad de obturación)',M:'M (manual)'}})[brand][m];
+const wbNames={nikon:{sun:'Luz de día directa',cloud:'Nublado',shade:'Sombra',tung:'Incandescente',auto:'Automático (AUTO)'},canon:{sun:'Luz de día',cloud:'Nublado',shade:'Sombra',tung:'Tungsteno',auto:'AWB'},sony:{sun:'Luz diurna',cloud:'Nublado',shade:'Sombra',tung:'Incandescente',auto:'AWB'},fuji:{sun:'Buen tiempo',cloud:'Sombra',shade:'Sombra',tung:'Incandescente',auto:'Auto'},other:{sun:'Luz de día',cloud:'Nublado',shade:'Sombra',tung:'Incandescente / tungsteno',auto:'Automático'}};
+
+/* ---------- estado ---------- */
+const st={mode:store.get('mode','auto'),cam:store.get('cam','d5500'),lens:store.get('lens','kit'),light:store.get('light',13),tripod:store.get('tripod',false),img:null,blob:null,exif:null,stats:null,ai:null};
+
+
+st.ev=null;st.paused=false;
+/* ---------- UI ---------- */
+$('modes').innerHTML=MODES.map(m=>`<button data-m="${m.id}" aria-pressed="${m.id===st.mode}">${m.n}</button>`).join('');
+$('cam').innerHTML=CAMS.map(c=>`<option value="${c.id}">${c.n}</option>`).join('');
+$('lens').innerHTML=LENSES.map(l=>`<option value="${l.id}">${l.n}</option>`).join('');
+$('light').innerHTML=LIGHTS.map(l=>`<option value="${l.ev}">${l.n}</option>`).join('');
+$('cam').value=st.cam;$('lens').value=st.lens;$('light').value=st.light;$('tripod').checked=st.tripod;$('key').value=store.get('key','');
+const changed=()=>{st.ai=null;lastSig='';render()};
+$('modes').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.mode=b.dataset.m;store.set('mode',st.mode);for(const x of $('modes').children)x.setAttribute('aria-pressed',x===b);changed()});
+$('cam').onchange=e=>{st.cam=e.target.value;store.set('cam',st.cam);changed()};
+$('lens').onchange=e=>{st.lens=e.target.value;store.set('lens',st.lens);changed()};
+$('light').onchange=e=>{st.light=+e.target.value;store.set('light',st.light);changed()};
+$('tripod').onchange=e=>{st.tripod=e.target.checked;store.set('tripod',st.tripod);changed()};
+$('key').onchange=e=>store.set('key',e.target.value.trim());
+
+/* ---------- datos en vivo desde la app ---------- */
+window.visorCam=d=>{
+ if(st.paused)return;
+ let ev=null;if(d.t>0&&d.iso>0&&d.N>0)ev=Math.log2(d.N*d.N/d.t)-Math.log2(d.iso/100);
+ if(ev!=null&&isFinite(ev))st.ev=st.ev==null?ev:st.ev*.6+ev*.4;
+ const p=st.stats;const k=p?.5:1;const mix=(a,b)=>p?a*(1-k)+b*k:b;
+ st.stats={mean:mix(p?.mean,d.mean),p5:d.p5,p95:d.p95,range:d.p95-d.p5,clipH:mix(p?.clipH,d.clipH),center:mix(p?.center,d.center),edges:mix(p?.edges,d.edges),warm:d.warm};
+ $('lightBox').classList.toggle('hide',st.ev!=null);
+ $('pill').classList.remove('paused');
+ $('pill').textContent=st.ev!=null?'En vivo · luz EV '+st.ev.toFixed(1):'En vivo · elige abajo cómo está la luz';
+ render();
+};
+window.visorCamError=m=>{$('pill').textContent=m;toast(m)};
+
+let lastSig='';
+function render(){
+ if(!st.stats)return;
+ const r=recommend(),a=st.ai;
+ const cards=a||{
+  titulo:{auto:'Ajustes recomendados',retrato:'Retrato con fondo borroso',paisaje:'Paisaje nítido',noche:'Foto de noche',accion:'Congelar el movimiento',macro:'Detalle de cerca'}[st.mode],
+  modo:modeName(r.cam.brand,r.pm),apertura:fmtN(r.NR),velocidad:fmtT(r.tR),iso:'ISO '+r.isoR,
+  balance:r.wb,enfoque:r.af[0],medicion:r.meter[0],compensacion:(r.comp>0?'+':'')+(Math.round(r.comp*10)/10||0)+' EV',
+  por_que:{modo:r.pm==='A'?'Tú eliges la apertura (lo más importante aquí) y la cámara ajusta la velocidad sola.':r.pm==='S'?'Tú fijas la velocidad para congelar el movimiento y la cámara elige la apertura.':'Con tripié de noche conviene controlar todo a mano para que no cambie entre fotos.',apertura:r.whyAp,velocidad:r.whyT,iso:r.whyI,balance:r.wbw,enfoque:r.af[1],medicion:r.meter[1],compensacion:r.comp?'Corrige el error típico del medidor en esta escena. Revisa la foto en la pantalla y ajusta ±1/3 si hace falta.':'No hace falta corregir la exposición.'},
+  consejos:[...r.warn,...r.notes,r.cam.brand==='nikon'?'Dispara en RAW (o RAW + JPEG) para tener más margen al editar.':'Dispara en RAW para tener más margen al editar.',st.mode==='retrato'?`Usa el lente en ${r.f} mm y acércate: el fondo se desenfoca más.`:st.mode==='paisaje'?`Usa el lente en ${r.f} mm para abarcar más escena.`:`Distancia focal sugerida: ${r.f} mm.`]
+ };
+ $('hN').textContent=cards.apertura;$('hT').textContent=cards.velocidad;$('hI').textContent=String(cards.iso).replace(/^ISO\s*/,'');$('hC').textContent=String(cards.compensacion||'').replace(' EV','');
+ const sig=JSON.stringify(cards);if(sig===lastSig)return;lastSig=sig;
+ const box=$('res');const open=new Set([...box.querySelectorAll('details[open]')].map(d=>d.dataset.k));
+ const W=(k,lab)=>`<details class="why" data-k="${k}"${open.has(k)?' open':''}><summary>${lab}<span>${esc(cards[k])}</span></summary><p>${esc(cards.por_que?.[k]||'')}</p></details>`;
+ box.innerHTML=`<h2>${esc(cards.titulo)}</h2><p class="sub">${a?'Recomendación de la IA':'Luz '+esc(r.evSrc)} · ${esc(r.cam.n)}</p>
+ <div class="set"><div><small>Apertura</small><b>${esc(cards.apertura)}</b></div><div><small>Velocidad</small><b>${esc(cards.velocidad)}</b></div><div><small>ISO</small><b>${esc(String(cards.iso).replace(/^ISO\s*/,''))}</b></div></div>
+ ${W('modo','Modo de la cámara')}${W('apertura','Apertura')}${W('velocidad','Velocidad')}${W('iso','ISO')}${W('balance','Balance de blancos')}${W('enfoque','Enfoque')}${W('medicion','Medición')}${W('compensacion','Compensación')}
+ ${(cards.consejos||[]).length?`<p class="lbl" style="margin-top:12px">Consejos</p><ul class="tips">${cards.consejos.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:''}
+ <p class="src">Toca cada ajuste para ver por qué. Usa “Pausar” para dejar fijos los valores mientras configuras tu cámara.</p>`;
+}
+
+/* ---------- pausar, foto, IA ---------- */
+function setPaused(p){st.paused=p;if(!p){st.ai=null;lastSig=''}$('bPause').textContent=p?'Reanudar':'Pausar';$('pill').classList.toggle('paused',p);if(p)$('pill').textContent=st.ai?'Resultado de la IA (pausado)':'Pausado';}
+$('bPause').onclick=()=>setPaused(!st.paused);
+$('bSnap').onclick=()=>{if(!A){toast('Abre esto en la app Visor');return}$('bSnap').disabled=true;toast('Tomando foto…');A.capture('edit');setTimeout(()=>$('bSnap').disabled=false,2500)};
+$('bAI').onclick=()=>{
+ if(!A){toast('Abre esto en la app Visor');return}
+ if(!store.get('key','')){$('aiSt').textContent='Primero pega tu clave de Claude en la tarjeta de abajo.';$('key').scrollIntoView({behavior:'smooth',block:'center'});return}
+ if(!st.stats){toast('Espera a que la cámara mida la luz');return}
+ setPaused(true);$('bAI').disabled=true;$('aiSt').textContent='Tomando foto para la IA…';A.capture('ai');
+};
+window.visorCaptured=(purpose,url)=>{
+ if(purpose==='edit'){edLoad(url);show('E');}
+ else aiRun(url.slice(url.indexOf(',')+1));
+};
+
+async function callClaude(b64,prompt){
+ const k=store.get('key','');if(!k)throw{message:'Falta tu clave de Claude'};
+ for(const model of['claude-sonnet-5-5','claude-sonnet-4-5']){
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+   body:JSON.stringify({model,max_tokens:1600,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}},{type:'text',text:prompt}]}]})});
+  const j=await r.json().catch(()=>({}));
+  if(r.ok){const t=(j.content||[]).map(c=>c.text||'').join('');const a=t.indexOf('{'),b=t.lastIndexOf('}');return JSON.parse(t.slice(a,b+1))}
+  if(r.status===404||j?.error?.type==='not_found_error')continue;
+  throw{message:r.status===401?'la clave no es válida':r.status===429?'demasiadas consultas, espera un momento':(j?.error?.message||('error '+r.status))};
+ }
+ throw{message:'modelo no disponible'};
+}
+async function aiRun(b64){
+ const r=recommend();$('aiSt').textContent='Analizando la escena…';
+ try{
+  const prompt=`Eres un instructor de fotografía amable que explica en español sencillo (México) a un aficionado que está aprendiendo.
+Mira la foto de prueba tomada con el celular y recomienda cómo configurar su cámara para tomar esta escena.
+Cámara: ${r.cam.n} (factor de recorte ${r.cam.crop}, ISO base ${r.cam.isoMin}, ISO recomendable hasta ${r.cam.isoGood}, velocidad máx 1/${Math.round(1/r.cam.tMax)}).
+Lente: ${r.lens.n}. Tipo de foto elegido: ${MODES.find(m=>m.id===st.mode).n}. Tripié: ${st.tripod?'sí':'no'}.
+Luz medida: EV100 ≈ ${r.ev.toFixed(1)} (${r.evSrc}). Brillo medio ${st.stats.mean.toFixed(2)}, contraste ${st.stats.range.toFixed(2)}, zonas quemadas ${(st.stats.clipH*100).toFixed(1)}%.
+Cálculo previo sin IA: ${fmtN(r.NR)}, ${fmtT(r.tR)}, ISO ${r.isoR}, compensación ${r.comp} EV. Úsalo como punto de partida pero corrígelo si la escena lo pide.
+Usa los nombres de los menús de esa marca de cámara. Valores en pasos estándar (p. ej. f/5.6, 1/250, ISO 400).
+Responde SOLO con JSON: {"escena":"qué ves en una frase","titulo":"título corto","modo":"","apertura":"f/…","velocidad":"1/…","iso":"ISO …","balance":"","enfoque":"","medicion":"","compensacion":"+0.3 EV","por_que":{"modo":"","apertura":"","velocidad":"","iso":"","balance":"","enfoque":"","medicion":"","compensacion":""},"consejos":["3 a 5 consejos de composición y técnica para ESTA escena"]}
+Cada "por_que" en una o dos frases sencillas.`;
+  const out=await callClaude(b64,prompt);
+  if(!out||!out.apertura)throw{message:'respuesta incompleta'};
+  if(out.escena)out.consejos=[('Escena: '+out.escena),...(out.consejos||[])];
+  st.ai=out;lastSig='';render();setPaused(true);$('aiSt').textContent='Listo. Toca “Reanudar” para volver al modo en vivo.';
+ }catch(e){$('aiSt').textContent='No se pudo analizar con IA: '+(e&&e.message||'sin internet')+'.';setPaused(false)}
+ $('bAI').disabled=false;
+}
+
+/* ---------- pestañas y cámara ---------- */
+function placeVF(){if(!A)return;const r=$('vf').getBoundingClientRect();A.setViewfinder(r.top,r.height)}
+function show(w){
+ $('vA').hidden=w!=='A';$('vE').hidden=w!=='E';$('tA').setAttribute('aria-selected',w==='A');$('tE').setAttribute('aria-selected',w==='E');
+ document.body.classList.toggle('cam',w==='A');
+ if(A){if(w==='A'){placeVF();A.startCamera()}else A.stopCamera()}
+ else if(w==='A')$('pill').textContent='Abre esto en la app Visor para usar la cámara';
+}
+$('tA').onclick=()=>show('A');$('tE').onclick=()=>show('E');
+window.addEventListener('resize',()=>{if(!$('vA').hidden)placeVF()});
+window.visorBack=()=>{if(!$('dlg').hidden){$('dlg').hidden=true;return true}if(!$('vE').hidden){show('A');return true}return false};
+
+/* ---------- motor de ajustes ---------- */
+function recommend(){
+ const cam=CAMS.find(c=>c.id===st.cam),lens=LENSES.find(l=>l.id===st.lens),m=st.mode,s=st.stats,ex=st.exif,tri=st.tripod;
+ // EV de la escena
+ let ev,evSrc;
+ if(st.ev!=null){ev=st.ev;evSrc='medida en vivo con la cámara del celular';}
+ else{ev=st.light;evSrc='estimada por el tipo de luz que elegiste';}
+ // ajustes de compensación por histograma
+ let comp=0;const notes=[],why={};
+ const backlit=s&&s.edges>s.center+.18;
+ if(s){
+  if(backlit){comp+=1;notes.push('Hay contraluz: el fondo es mucho más brillante que el centro. Sube la compensación o usa medición puntual sobre la cara/sujeto. Un flash de relleno también ayuda.');}
+  else if(s.mean>.62&&s.clipH<.05){comp+=.7;notes.push('La escena es muy clara (como arena, nieve o paredes blancas): la cámara tiende a dejarla gris, por eso se compensa hacia arriba.');}
+  else if(s.mean<.22&&m!=='noche'){comp-=.3;}
+  if(s.clipH>.04&&!backlit){comp-=.7;notes.push('Hay zonas que ya se “queman” (blanco puro). Baja un poco la exposición para conservar detalle en las luces.');}
+  if(s.range>.8)notes.push('Mucho contraste entre luces y sombras. Si disparas en RAW, recuperarás sombras al editar; o espera una luz más suave.');
+ }
+ comp=Math.max(-2,Math.min(2,Math.round(comp*3)/3));
+ const evT=ev-comp; // compensar: EV efectivo menor => más luz
+ // focal y apertura
+ const pick={auto:.4,retrato:1,paisaje:0,noche:0,accion:1,macro:1}[m];
+ const f=Math.round(lens.f[0]+(lens.f[1]-lens.f[0])*pick);
+ const Nmin=lens.N[0]+(lens.N[1]-lens.N[0])*((f-lens.f[0])/Math.max(1,lens.f[1]-lens.f[0]));
+ const NminR=AP.find(a=>a>=Nmin-0.05)||Nmin;
+ const fEq=f*cam.crop;
+ let tHand=1/(fEq*1.2);if(lens.vr)tHand*=4;
+ let tMin; // la más lenta permitida
+ if(tri)tMin=30;else tMin=Math.min(tHand,1/30);
+ let N,t,iso,pm='A';
+ const solveT=(N,iso)=>N*N*100/(iso*Math.pow(2,evT));
+ const solveISO=(N,t)=>N*N*100/(t*Math.pow(2,evT));
+ if(m==='accion'){
+  pm='S';t=tri?1/500:1/1000;if(ev<11)t=1/500;N=NminR<4?Math.max(NminR,2.8):NminR;
+  iso=solveISO(N,t);
+  if(iso<cam.isoMin){iso=cam.isoMin;N=Math.sqrt(t*iso*Math.pow(2,evT)/100);if(N>8){N=8;t=solveT(N,iso)}}
+ } else {
+  N={auto:5.6,retrato:NminR,paisaje:tri?11:8,noche:tri?8:NminR,macro:8}[m];N=Math.max(N,NminR);
+  iso=cam.isoMin;t=solveT(N,iso);
+  if(m==='retrato'&&!tri)tMin=Math.min(tMin,1/125);
+  if(m==='macro'&&!tri)tMin=Math.min(tMin,1/200);
+  if(t>tMin){iso=solveISO(N,tMin);t=tMin;
+   if(iso>cam.isoGood&&N>NminR&&m!=='paisaje'){N=NminR;iso=solveISO(N,t);}
+  }
+  if(t<cam.tMax){t=cam.tMax;N=Math.sqrt(t*iso*Math.pow(2,evT)/100);}
+ }
+ iso=Math.max(cam.isoMin,iso);
+ const warn=[];
+ if(iso>cam.isoMax){iso=cam.isoMax;t=solveT(N,iso);warn.push(tri?'Hay muy poca luz incluso para tu cámara.':'Hay muy poca luz: aun con el ISO al máximo recomendable la foto saldrá movida. Usa tripié (o apoya la cámara), flash, o busca más luz.');}
+ else if(iso>cam.isoGood)warn.push('El ISO está alto: habrá algo de ruido (granito). Es mejor una foto con ruido que una movida; si puedes, apoya la cámara y baja el ISO.');
+ if(N>22)N=22;
+ const tR=near(SH,t),NR=near(AP,N),isoR=near(ISO,iso);
+ if(tR>1/Math.max(1,fEq)&&!tri&&!lens.vr)warn.push('La velocidad es lenta para sostener la cámara en mano: apóyate en algo firme y dispara en ráfaga.');
+ if(m==='noche'&&tri)notes.push('Con tripié usa el disparador retardado (2 s) o el control remoto para que no se mueva al presionar el botón.');
+ // balance de blancos
+ const wbn=wbNames[cam.brand];let wb='auto',wbw='La luz se ve neutra; el automático funciona bien.';
+ if(s&&s.warm>0){const w=s.warm;
+  if(w>1.4&&ev<11){wb='tung';wbw='La luz es amarillenta (focos). Este ajuste quita lo naranja.';}
+  else if(w>1.05&&ev>=8){wb='cloud';wbw='Luz cálida de tarde: “Nublado” conserva ese tono dorado bonito.';}
+  else if(w<0.62&&ev>=10){wb='shade';wbw='La luz es azulada (sombra o cielo nublado). Este ajuste calienta la foto para que la piel no se vea fría.';}
+  else if(ev>=14){wb='sun';wbw='Luz de sol directa: este ajuste da colores naturales y consistentes entre fotos.';}}
+ // enfoque y medición
+ const af={auto:['AF-S, punto único','Coloca el punto de enfoque sobre lo más importante y presiona el disparador a medias para enfocar.'],
+  retrato:['AF-S, punto único sobre el ojo','En retratos lo que debe estar perfecto es el ojo más cercano a la cámara.'],
+  paisaje:['AF-S, punto único a un tercio de la escena','Enfocar a un tercio de profundidad deja nítido casi todo, desde cerca hasta el fondo.'],
+  noche:[tri?'Enfoque manual con Live View (zoom al 100 %)':'AF-S, punto único sobre algo con luz','De noche el autofoco batalla; apunta a algo iluminado o con contraste.'],
+  accion:[cam.brand==='canon'?'AI Servo (continuo), área dinámica':'AF-C (continuo), área dinámica','El enfoque continuo sigue al sujeto mientras se mueve. Activa la ráfaga.'],
+  macro:['Enfoque manual o AF-S, punto único','A distancias cortas el enfoque es muy delgado: muévete tú un poco adelante/atrás para afinar.']}[m];
+ const meter=backlit||m==='retrato'&&s&&s.range>.7?['Puntual','Mide la luz solo en el punto de enfoque (la cara), ignorando el fondo brillante.']:['Matricial (evaluativa)','Mide toda la escena; es la mejor opción casi siempre.'];
+ // modo de exposición
+ const mexp=m==='accion'?'S':(m==='noche'&&tri?'M':'A');
+ const whyAp={retrato:'Apertura grande (número pequeño) = fondo desenfocado que hace resaltar a la persona.',paisaje:'Apertura cerrada (número grande) = todo nítido, del frente al fondo.',noche:tri?'Con tripié puedes cerrar el diafragma y dejar más tiempo; las luces se ven como estrellitas.':'Abre al máximo para dejar entrar toda la luz posible.',accion:'Un diafragma abierto deja entrar luz para poder usar velocidades muy rápidas.',macro:'De cerca el enfoque es delgadísimo; cerrar a f/8 da un poco más de zona nítida.',auto:'f/5.6 es un buen punto medio: nítido y con suficiente profundidad.'}[m];
+ const whyT={accion:'Velocidad muy rápida para congelar el movimiento sin que salga borroso.',noche:tri?'Exposición larga: el tripié mantiene la cámara quieta mientras entra la luz.':'Lo más lenta posible sin que tu pulso mueva la foto.',paisaje:tri?'Con tripié no importa que sea lenta.':'Suficiente para que no se mueva la foto en mano.',retrato:'Rápida para que ni tú ni la persona salgan movidos.',macro:'Rápida porque a esa distancia cualquier movimiento se nota mucho.',auto:'Suficiente para que no salga movida en mano.'}[m];
+ const whyI=isoR<=cam.isoMin*2?'ISO bajo = máxima calidad, sin ruido. Hay luz de sobra.':isoR<=cam.isoGood?'Se sube el ISO lo necesario para lograr la velocidad correcta; a este nivel la calidad sigue muy bien.':'ISO alto porque hay poca luz; aparecerá algo de ruido.';
+ return{cam,lens,f,fEq,ev,evSrc,comp,tR,NR,isoR,pm:mexp,wb:wbn[wb],wbw,af,meter,notes,warn,whyAp,whyT,whyI};
+}
+
+/* ================= EDITOR ================= */
+const SL={
+ pL:[['exp','Exposición',-3,3,.05],['con','Contraste',-100,100,1],['hi','Altas luces',-100,100,1],['sh','Sombras',-100,100,1],['wh','Blancos',-100,100,1],['bl','Negros',-100,100,1]],
+ pC:[['temp','Temperatura',-100,100,1],['tint','Tinte',-100,100,1],['vib','Intensidad',-100,100,1],['sat','Saturación',-100,100,1],['shc','Tono sombras',0,360,1],['shs','Fuerza sombras',0,100,1],['hic','Tono luces',0,360,1],['his','Fuerza luces',0,100,1]],
+ pF:[['fade','Desvanecer',0,100,1],['vig','Viñeta',0,100,1],['grain','Grano',0,100,1],['bw','Blanco y negro',0,1,1]],
+ pGs:[['ang','Enderezar',-15,15,.1]]
+};
+const DEF={exp:0,con:0,hi:0,sh:0,wh:0,bl:0,temp:0,tint:0,vib:0,sat:0,shc:210,shs:0,hic:40,his:0,fade:0,vig:0,grain:0,bw:0,ang:0,rot:0,flip:0,ratio:'orig'};
+const PRESETS=[
+ ['Natural','Punto de partida limpio',{con:10,vib:15,sh:15,hi:-15}],
+ ['Retrato','Piel suave y cálida',{exp:.1,con:-5,hi:-25,sh:20,temp:8,vib:-5,sat:-5,fade:5}],
+ ['Orange & Teal','Look de cine',{con:20,hi:-20,sh:10,shc:195,shs:35,hic:32,his:30,vib:15,sat:-10}],
+ ['Vintage','Tonos apagados de los 70',{con:-10,fade:25,temp:15,sat:-25,shc:30,shs:15,vig:30,grain:20}],
+ ['B&N contraste','Dramático',{bw:1,con:35,bl:-15,wh:15,vig:25}],
+ ['Atardecer cálido','Dorado intenso',{temp:30,tint:8,vib:25,hi:-20,hic:30,his:25,vig:20}],
+ ['Neón nocturno','Magentas y azules',{con:20,temp:-25,tint:25,sat:15,shc:250,shs:40,hic:310,his:30,bl:-10}],
+ ['Kodak Portra','Película suave y cálida',{con:-8,fade:10,temp:10,sat:-10,hi:-20,shc:200,shs:10,hic:35,his:15,grain:10}],
+ ['CineStill 800T','Noche de tungsteno',{temp:-20,tint:5,con:10,shc:190,shs:30,hic:5,his:20,fade:8,grain:25}],
+ ['Fuji Superia','Verdes y magentas',{con:12,tint:-8,vib:15,shc:160,shs:15,hic:320,his:8,grain:12}],
+ ['Ilford HP5','B&N de película',{bw:1,con:15,fade:12,grain:35}],
+ ['Paisaje vivo','Cielos y verdes',{con:15,hi:-35,sh:25,vib:35,wh:10,bl:-10}]
+];
+let P={...DEF},hist=[],edSrc=null,base=null,baseData=null,preset=null;
+const cv=$('cv'),cx=cv.getContext('2d',{willReadFrequently:true});
+for(const k of Object.keys(SL))$(k).innerHTML=SL[k].map(([id,n,mi,ma,stp])=>`<div class="sl"><label for="s_${id}">${n}</label><input type="range" id="s_${id}" min="${mi}" max="${ma}" step="${stp}" value="${DEF[id]}"><output id="o_${id}">${DEF[id]}</output></div>`).join('');
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button data-i="${i}" aria-pressed="false"><b>${p[0]}</b><small>${p[1]}</small></button>`).join('');
+const RATIOS=[['orig','Original'],['1:1','1:1'],['4:5','4:5 (Instagram)'],['3:2','3:2'],['16:9','16:9']];
+$('ratios').innerHTML=RATIOS.map(r=>`<button data-r="${r[0]}" aria-pressed="${r[0]==='orig'}">${r[1]}</button>`).join('');
+$('edTabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;for(const x of $('edTabs').children){x.setAttribute('aria-selected',x===b);$(x.dataset.p).classList.toggle('on',x===b)}};
+function syncUI(){for(const k in DEF){const s=$('s_'+k);if(s){s.value=P[k];$('o_'+k).textContent=k==='exp'?(+P[k]).toFixed(2):k==='bw'?(P[k]?'Sí':'No'):Math.round(P[k]*10)/10}}
+ for(const b of $('ratios').children)b.setAttribute('aria-pressed',b.dataset.r===P.ratio);
+ for(const b of $('presets').children)b.setAttribute('aria-pressed',+b.dataset.i===preset);}
+const push=()=>{hist.push(JSON.stringify({P,preset}));if(hist.length>60)hist.shift()};
+let dragging=false;
+document.addEventListener('pointerdown',e=>{if(e.target.type==='range'){push();dragging=true}});
+document.addEventListener('keydown',e=>{if(e.target.type==='range')push()});
+document.addEventListener('input',e=>{const t=e.target;if(t.type!=='range'||!t.id.startsWith('s_'))return;const k=t.id.slice(2);P[k]=+t.value;preset=null;syncUI();if(k==='ang')rebuild();else draw()});
+$('presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;push();const i=+b.dataset.i;const g={rot:P.rot,flip:P.flip,ratio:P.ratio,ang:P.ang};P={...DEF,...PRESETS[i][2],...g};preset=i;syncUI();draw()};
+$('ratios').onclick=e=>{const b=e.target.closest('button');if(!b)return;push();P.ratio=b.dataset.r;syncUI();rebuild()};
+$('gL').onclick=()=>{push();P.rot=(P.rot+3)%4;rebuild()};$('gR').onclick=()=>{push();P.rot=(P.rot+1)%4;rebuild()};$('gF').onclick=()=>{push();P.flip^=1;rebuild()};
+$('bUndo').onclick=()=>{const h=hist.pop();if(!h)return;const o=JSON.parse(h);P=o.P;preset=o.preset;syncUI();rebuild()};
+$('bReset').onclick=()=>{push();P={...DEF};preset=null;syncUI();rebuild()};
+$('bOpen').onclick=$('bOpen2').onclick=()=>$('fEd').click();
+$('fEd').onchange=e=>{if(e.target.files[0])edLoad(e.target.files[0])};
+const before=on=>{if(!base)return;if(on){cx.putImageData(baseData,0,0)}else draw()};
+$('bBefore').addEventListener('pointerdown',()=>before(true));for(const ev of['pointerup','pointerleave','pointercancel'])$('bBefore').addEventListener(ev,()=>before(false));
+
+function edLoad(file){const url=typeof file==='string'?file:URL.createObjectURL(file);const im=new Image();im.onload=()=>{edSrc=im;hist=[];P={...DEF};preset=null;syncUI();$('edEmpty').classList.add('hide');cv.classList.remove('hide');rebuild()};im.src=url;}
+
+// geometría: rotar, voltear, enderezar, recortar
+function geom(src,max){
+ const sw=src.naturalWidth||src.width,sh=src.naturalHeight||src.height,k=Math.min(1,max/Math.max(sw,sh));
+ let w=sw*k,h=sh*k;const rot90=P.rot%2===1;let W=rot90?h:w,H=rot90?w:h;
+ const a=P.ang*Math.PI/180,ca=Math.abs(Math.cos(a)),sa=Math.abs(Math.sin(a));
+ const sc=a?Math.max((W*ca+H*sa)/W,(W*sa+H*ca)/H):1; // escalar para llenar sin bordes
+ let cw=W,ch=H;
+ if(P.ratio!=='orig'){const[rw,rh]=P.ratio.split(':').map(Number);let r=rw/rh;if(W<H&&r>1)r=1/r;if(W/H>r)cw=H*r;else ch=W/r;}
+ const c=document.createElement('canvas');c.width=Math.round(cw);c.height=Math.round(ch);const x=c.getContext('2d');
+ x.imageSmoothingQuality='high';x.translate(c.width/2,c.height/2);x.rotate(a);x.scale(sc,sc);x.rotate(P.rot*Math.PI/2);if(P.flip)x.scale(-1,1);
+ x.drawImage(src,-w/2,-h/2,w,h);return c;
+}
+function rebuild(){if(!edSrc)return;base=geom(edSrc,1400);cv.width=base.width;cv.height=base.height;baseData=base.getContext('2d').getImageData(0,0,base.width,base.height);draw()}
+let raf=0;function draw(){if(!baseData)return;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const o=new ImageData(new Uint8ClampedArray(baseData.data),baseData.width,baseData.height);proc(o.data,o.width,o.height,P);cx.putImageData(o,0,0)})}
+
+function hue(h){h/=60;const x=1-Math.abs(h%2-1);const t=[[1,x,0],[x,1,0],[0,1,x],[0,x,1],[x,0,1],[1,0,x]][Math.floor(h)%6];return t}
+function proc(d,W,H,p){
+ const ev=Math.pow(2,p.exp),con=1+p.con/100,hi=p.hi/100,sh=p.sh/100,wh=p.wh/100,bl=p.bl/100,tp=p.temp/100,tn=p.tint/100,sat=1+p.sat/100,vib=p.vib/100,fade=p.fade/100*.25,vg=p.vig/100,gr=p.grain/100*40;
+ const sC=hue(p.shc),hC=hue(p.hic),sS=p.shs/100*.25,hS=p.his/100*.25;
+ // LUT de tono sobre luminancia 0..1
+ const lut=new Float32Array(256);
+ for(let i=0;i<256;i++){let v=i/255;
+  v=v+sh*Math.pow(1-v,2)*v*1.6;v=v+hi*Math.pow(v,2)*(1-v)*1.6;
+  v=v+wh*.25*Math.pow(v,3);v=v+bl*.25*Math.pow(1-v,3);
+  v=(v-.5)*con+.5;lut[i]=Math.max(0,Math.min(1,v))}
+ const cxp=W/2,cyp=H/2,md=Math.hypot(cxp,cyp);
+ for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){
+  let r=d[i]/255*ev,g=d[i+1]/255*ev,b=d[i+2]/255*ev;
+  r*=1+tp*.18;b*=1-tp*.18;g*=1-tn*.12;
+  let l=.2126*r+.7152*g+.0722*b;const lc=Math.min(1,l);
+  const nl=lut[Math.min(255,lc*255|0)]+(l>1?(l-1)*.3:0);const k=l>1e-4?nl/l:0;
+  r*=k;g*=k;b*=k;l=nl;
+  if(p.bw){const m=.3*r+.59*g+.11*b;r=g=b=m}
+  else{const mx=Math.max(r,g,b),mn=Math.min(r,g,b),s0=mx>0?(mx-mn)/mx:0;const f=sat*(1+vib*(1-s0));r=l+(r-l)*f;g=l+(g-l)*f;b=l+(b-l)*f}
+  if(sS||hS){const ws=sS*(1-l)*(1-l),wh2=hS*l*l;r+=(sC[0]-.5)*ws+(hC[0]-.5)*wh2;g+=(sC[1]-.5)*ws+(hC[1]-.5)*wh2;b+=(sC[2]-.5)*ws+(hC[2]-.5)*wh2}
+  if(fade){r=r*(1-fade)+fade;g=g*(1-fade)+fade;b=b*(1-fade)+fade}
+  if(vg){const dd=Math.hypot(x-cxp,y-cyp)/md;const m=1-vg*dd*dd*.85;r*=m;g*=m;b*=m}
+  r*=255;g*=255;b*=255;
+  if(gr){const n=(Math.random()-.5)*gr;r+=n;g+=n;b+=n}
+  d[i]=r;d[i+1]=g;d[i+2]=b}
+}
+
+
+// guardar
+$('bSave').onclick=()=>{
+ if(!edSrc)return;$('bSave').disabled=true;$('bSave').textContent='Guardando…';
+ setTimeout(()=>{
+  try{const full=geom(edSrc,4000);const x=full.getContext('2d');const id=x.getImageData(0,0,full.width,full.height);proc(id.data,full.width,full.height,P);x.putImageData(id,0,0);
+   const url=full.toDataURL('image/jpeg',.92);const d=new Date();const p2=n=>String(n).padStart(2,'0');
+   const name=`Visor_${d.getFullYear()}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}.jpg`;
+   if(A)A.saveJpeg(url.slice(url.indexOf(',')+1),name);
+   else{$('dlgImg').src=url;$('dlg').hidden=false;$('bSave').disabled=false;$('bSave').textContent='Guardar JPG'}
+  }catch(e){toast('No se pudo preparar la foto');$('bSave').disabled=false;$('bSave').textContent='Guardar JPG'}
+ },30);
+};
+window.visorSaved=ok=>{toast(ok?'Guardada en Imágenes › Visor':'No se pudo guardar');$('bSave').disabled=false;$('bSave').textContent='Guardar JPG'};
+$('dlgX').onclick=()=>$('dlg').hidden=true;
+
+// IA para edición
+$('bAIed').onclick=async()=>{
+ if(!edSrc){toast('Primero abre una foto');return}
+ if(!store.get('key','')){$('aiEd').textContent='Pega tu clave de Claude en la pestaña Cámara (tarjeta “Análisis con IA”).';return}
+ $('bAIed').disabled=true;$('aiEd').textContent='Viendo tu foto…';
+ try{const c=geom(edSrc,1024);const url=c.toDataURL('image/jpeg',.85);
+  const out=await callClaude(url.slice(url.indexOf(',')+1),`Eres editor de fotografía. Mira la foto y propone una edición tipo Lightroom que la mejore, con buen gusto y sin exagerar.
+Responde SOLO JSON con estos campos numéricos (omite los que no cambies): exp (-3..3), con, hi, sh, wh, bl, temp, tint, vib, sat (todos -100..100), shc y hic (tono 0..360 para teñir sombras/luces), shs y his (0..100), fade, vig, grain (0..100), bw (0 o 1), y "nota": una frase en español sencillo que explique qué hiciste y por qué.`);
+  push();const g={rot:P.rot,flip:P.flip,ratio:P.ratio,ang:P.ang};const q={...DEF};for(const k in DEF)if(typeof out[k]==='number'&&!(k in g))q[k]=out[k];P={...q,...g};preset=null;syncUI();draw();$('aiEd').textContent=out.nota||'Listo.';
+ }catch(e){$('aiEd').textContent='No se pudo sugerir la edición: '+(e&&e.message||'sin internet')+'.'}
+ $('bAIed').disabled=false};
+
+show('A');
+}
+</script>
+</body>
+</html>
